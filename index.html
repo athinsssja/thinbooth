@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ThinBooth</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background:linear-gradient(135deg,#ff758c,#ff7eb3);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+}
+.app{
+    background:white;
+    padding:20px;
+    border-radius:25px;
+    width:350px;
+    text-align:center;
+    box-shadow:0 15px 40px rgba(0,0,0,0.2);
+}
+h1{
+    margin:5px 0 15px;
+}
+video{
+    width:100%;
+    border-radius:20px;
+}
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:20px;
+    background:#ff4f81;
+    color:white;
+    font-weight:600;
+    margin:5px;
+    cursor:pointer;
+}
+button:hover{
+    opacity:0.8;
+}
+select,input{
+    padding:8px;
+    border-radius:10px;
+    border:1px solid #ddd;
+    margin:5px 0;
+    width:100%;
+}
+#count{
+    font-size:40px;
+    font-weight:bold;
+    color:#ff4f81;
+}
+canvas{
+    display:none;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+    <h1>📸 ThinBooth</h1>
+    <video id="video" autoplay></video>
+    <div id="count"></div>
+
+    <select id="frameColor">
+        <option value="#000000">Black Frame</option>
+        <option value="#ffffff">White Frame</option>
+        <option value="#ff4f81">Pink Frame</option>
+        <option value="#4f8cff">Blue Frame</option>
+    </select>
+
+    <input type="text" id="customText" placeholder="Your name / text">
+
+    <button onclick="startSession()">Start 4 Photos</button>
+    <button onclick="downloadStrip()">Download</button>
+
+    <canvas id="canvas"></canvas>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const countEl = document.getElementById("count");
+
+let photos = [];
+
+// Camera access
+navigator.mediaDevices.getUserMedia({ video: true })
+.then(stream => video.srcObject = stream)
+.catch(err => alert("Allow camera access!"));
+
+async function startSession(){
+    photos = [];
+    for(let i=0;i<4;i++){
+        await countdown(3);
+        capture();
+    }
+    generateStrip();
+}
+
+function countdown(sec){
+    return new Promise(resolve=>{
+        let counter = sec;
+        countEl.innerText = counter;
+        const interval = setInterval(()=>{
+            counter--;
+            if(counter>0){
+                countEl.innerText = counter;
+            }else{
+                clearInterval(interval);
+                countEl.innerText="";
+                resolve();
+            }
+        },1000);
+    });
+}
+
+function capture(){
+    const tempCanvas=document.createElement("canvas");
+    tempCanvas.width=video.videoWidth;
+    tempCanvas.height=video.videoHeight;
+    tempCanvas.getContext("2d").drawImage(video,0,0);
+    photos.push(tempCanvas);
+}
+
+function generateStrip(){
+    const frameColor=document.getElementById("frameColor").value;
+    const text=document.getElementById("customText").value;
+
+    const width=400;
+    const height=photos[0].height/ (photos[0].width/width);
+    canvas.width=width+40;
+    canvas.height=(height*4)+150;
+
+    ctx.fillStyle=frameColor;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    for(let i=0;i<4;i++){
+        ctx.drawImage(photos[i],20,20+(i*height),width,height);
+    }
+
+    ctx.fillStyle="white";
+    ctx.font="20px Poppins";
+    ctx.textAlign="center";
+    ctx.fillText("ThinBooth",canvas.width/2,canvas.height-50);
+
+    if(text){
+        ctx.fillText(text,canvas.width/2,canvas.height-20);
+    }
+
+    canvas.style.display="block";
+}
+
+function downloadStrip(){
+    const link=document.createElement("a");
+    link.download="thinbooth-strip.png";
+    link.href=canvas.toDataURL();
+    link.click();
+}
+</script>
+
+</body>
+</html>
